@@ -1,0 +1,6 @@
+interface:
+  display_name: 熊猫智汇 · 电影感剧情短片制作
+  short_description: 画布排分镜，少试镜，按图制作剧情短片，支持动态片名、剪辑与跨平台接力
+  default_prompt: 用 $produce-cinematic-shorts 根据我的素材推进一部剧情短片，先核对进度，再直接完成当前阶段。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
