@@ -1,6 +1,12 @@
-# 熊猫智汇 · 电影感剧情短片制作
+# 熊猫智汇 · 电影感剧情短片制作 V3.0
 
 从一个故事、一段样片或已有分镜开始，在同一张画布上完成短片制作。默认先排图、校对白、审整场，直接生成正式镜头。复杂动作才考虑一次短测试。
+
+## Codex 与即梦画布协作
+
+Codex 负责剧本、分镜、审片和剪辑。能操作即梦时，优先从画布的「与 AI 对话」安排任务。需要锁定首尾帧或修正素材绑定时，先核对已有任务，再直接操作节点。提交前核对报价与授权。具体能力取决于当前界面和登录权限，无法连接时可继续离线排镜。
+
+[画布操作与指令示例](skills/produce-cinematic-shorts/references/canvas.md) · [续作与项目格式](skills/produce-cinematic-shorts/references/relay.md)
 
 ## 安装
 
@@ -21,4 +27,12 @@ https://github.com/haomu015-art/produce-cinematic-shorts/tree/main/skills/produc
 - [跨平台交接单](skills/produce-cinematic-shorts/assets/handoff.md) 用于保留素材编号、时长、待核问题与版本进度。
 - [《收费站风云》文字案例](skills/produce-cinematic-shorts/references/toll-case.md) 演示空间关系、片名节奏和隐藏转场的处理。
 
-本仓库仅含流程、示例和模板。生成模型、媒体素材和外部平台账号需自行提供。
+## 从已有项目继续
+
+在技能目录下用 Python 3 运行以下命令，把画布导出的项目转换为带数据的画布、项目快照、制片清单和剪辑单。输出目录需为新目录。脚本在本地运行，不提交生成任务。
+
+```sh
+python3 scripts/relay.py 项目.json 输出-v01
+```
+
+生成模型、媒体素材和外部平台账号需自行提供。
