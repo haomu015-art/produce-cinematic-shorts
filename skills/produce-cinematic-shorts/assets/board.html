@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>分镜画布 · 电影短片</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif;background:#f2f4f5;color:#182c39}header{background:#122934;color:white;padding:24px 4vw}main{padding:18px 4vw 54px}.line,nav,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}nav{margin:15px 0 0}h1{font-size:12px;letter-spacing:3px;color:#a8c6cf;margin:0 0 6px}button,.file{border:1px solid #cbd6d9;color:#173746;border-radius:7px;background:white;padding:8px 12px;font:inherit;cursor:pointer}button:hover,.file:hover{background:#e4f7f1}button.primary{background:#f7c06b;color:#172d38;border-color:#f7c06b;font-weight:bold}button:disabled{opacity:.4;cursor:default}input,textarea,select{font:inherit;padding:7px 9px;max-width:100%;color:inherit;border:1px solid #dde5e8;border-radius:5px;background:#f9fbfb;display:block;width:100%;margin-top:4px}textarea{resize:vertical}#title{background:none;border:none;color:white;padding:0;font-weight:700;font-size:clamp(22px,3vw,32px);flex:1;min-width:235px}#info{font-size:14px;color:#b8dad9;font-variant-numeric:tabular-nums}#msg{margin:12px 0 0;color:#c3d3dc;font-size:12px}label{display:block;color:#526977;font-size:12px;flex:1}label input,label textarea,label select{font-size:14px;color:#172d38}#brief{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:12px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(348px,100%),1fr));gap:16px}article{min-width:0;border-radius:12px;background:white;padding:15px;box-shadow:0 2px 6px #092d3d0c;display:flex;flex-direction:column;gap:9px}article .line button,.thumbs button{padding:4px 8px}b{margin-right:auto}h2{font-size:17px;margin:24px 0 10px}section{border-top:1px solid #dae1e4;margin-top:20px}.image{aspect-ratio:var(--ratio,16/9);max-height:60vh;max-width:100%;width:auto;align-self:center;min-width:min(100%,var(--min,100%));background:linear-gradient(135deg,#d8e5e8,#edf1ef);border-radius:7px;display:grid;place-items:center;text-align:center;position:relative;overflow:hidden;color:#577584;cursor:pointer}.image img{position:absolute;width:100%;height:100%;object-fit:contain;background:#122934}.image small{position:absolute;bottom:8px;left:8px;padding:2px 6px;color:white;background:#1239}.thumbs{display:flex;gap:4px;overflow:auto;align-items:center}.thumbs img{width:54px;height:36px;object-fit:cover;cursor:pointer;border-radius:3px}.thumbs img.on{border:2px solid #168377}.pass{color:#087164;background:#e4f5eb}.hold{color:#9e4522;background:#ffefdf}dialog{padding:12px;border:0;border-radius:10px;width:min(92vw,1140px);color:#182c39}dialog::backdrop{background:#04141de6}#screen{aspect-ratio:16/9;background:#0b1b24 center/contain no-repeat;color:white;display:grid;place-items:center;padding:20px;font-size:clamp(17px,3vw,31px);text-align:center}#cap{white-space:pre-wrap;margin:12px 0}input[type=file]{display:none}button:focus-visible,.image:focus-visible{outline:3px solid #00918e}
+@media print{nav,button,#msg,.thumbs{display:none}article{break-inside:avoid}#title{color:black}.grid{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<header><h1>电影短片　/　分镜画布</h1><div class="line"><input id="title" aria-label="片名"><span id="info"></span></div>
+<nav><select aria-label="画幅" id="ratio" style="background:#26414d;color:white;width:106px;margin:0;padding:8px;border:none"><option value="16/9">横版 16∶9</option><option value="9/16">竖版 9∶16</option><option value="1/1">方形 1∶1</option><option value="4/3">横版 4∶3</option></select><button class="primary" id="add">＋ 添加镜头</button><button id="play">▶ 按时长试播</button><button id="save">保存项目 JSON</button><button id="html">另存带图画布</button><button id="load">导入项目</button><input id="read" type="file" accept=".json"><button id="txt">导出镜头表</button><button id="demo">收费站示例</button></nav>
+<p id="msg">在本机编辑，关闭前请导出。图卡保留预览图，原图请另存。试播为无声分镜预演。</p></header>
+<main><div id="brief"></div><div id="board"></div></main>
+<dialog id="modal"><div id="screen"></div><div id="cap"></div><div class="line"><b id="clock"></b><button id="stop">关闭</button></div></dialog>
+<script type="application/json" id="data">null</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),el=(t,par,cl,txt)=>{let n=document.createElement(t);n.className=cl||'';if(txt)n.textContent=txt;par.append(n);return n};
+const fields={style:'规格、故事与风格',refs:'资产编号、空间与禁用项',budget:'付费授权范围、报价与实扣',next:'版本、待核与下一步'};
+const shot={scene:'场景',id:'镜号',sec:'秒数',status:'进度',view:'构图、动作与运镜',audio:'台词编号、原话与声音',cut:'起止状态、锚点与下一镜',assets:'图序职责与依赖',prompt:'生成净稿 / 返修意见'};
+const states=['待画图','待审图','需修图','分镜通过','待核声音','已提交','待审片','成片通过','直接复用'];
+function card(i,sc='场景一'){return {scene:sc,id:'S'+String(i).padStart(2,'0'),sec:4,status:states[0],view:'',audio:'',cut:'',assets:'',prompt:'',pics:[]}}
+let p=JSON.parse($('data').textContent)||{title:'未命名短片',style:'',refs:'',budget:'未授权付费',next:'',cards:[card(1)]},dirty=false,tm;
+function update(){let a=p.cards;$('info').textContent=a.length+' 镜　'+(+a.reduce((s,c)=>s+(+c.sec||0),0).toFixed(2))+' 秒　·　已成片或复用 '+a.filter(c=>states.indexOf(c.status)>6).length+' 镜'}
+function changed(){dirty=true;update();$('msg').textContent='有未保存更改，关闭前请另存带图画布或导出 JSON。试播只展示图序，原图需单独保留。'}
+function act(par,t,fn){let b=el('button',par,'',t);b.onclick=fn;return b}
+function field(par,obj,k,label,kind='textarea'){
+ let l=el('label',par,'',label),e=el(kind,l);if(kind==='select')for(let s of states)el('option',e,'',s);
+ if(kind==='textarea')e.rows=k==='prompt'?3:2;
+ if(k==='sec'){e.type='number';e.min='.01';e.step='.1'}
+ e.value=obj[k];if(k==='status')e.className=obj.status.includes('通过')||obj.status==='直接复用'?'pass':obj.status.startsWith('需')||obj.status==='待核声音'?'hold':'';
+ e.oninput=()=>{obj[k]=k==='sec'?Math.max(0,Number(e.value)):e.value;changed()};
+ if(k==='scene'||k==='status')e.onchange=()=>{if(!obj.scene.trim())obj.scene='未分场';render()};
+}
+async function addImages(files,c){for(let f of files){if(!/^image\/(jpeg|png|webp)$/.test(f.type))continue;
+ let im=new Image(),url=URL.createObjectURL(f);im.src=url;
+ try{await im.decode();let cv=document.createElement('canvas'),k=Math.min(1,1100/Math.max(im.width,im.height));cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);c.pics.push({name:f.name,img:cv.toDataURL('image/jpeg',.88)})}catch{alert('无法读取 '+f.name)}finally{URL.revokeObjectURL(url)}}
+ changed();render()}
+function layout(){
+ let r=['16/9','9/16','1/1','4/3'].includes(p.ratio)?p.ratio:'16/9';
+ $('ratio').value=r;document.documentElement.style.setProperty('--ratio',r);document.documentElement.style.setProperty('--min',r==='9/16'?'32vh':'100%');
+ $('screen').style.aspectRatio=r;$('screen').style.width='min(100%, '+({'9/16':36,'16/9':114,'4/3':86,'1/1':64}[r])+'vh)';$('screen').style.margin='auto'
+}
+$('ratio').onchange=e=>{p.ratio=e.target.value;layout();changed()};
+function render(){layout();
+ $('title').value=p.title;$('title').oninput=e=>{p.title=e.target.value;changed()};$('brief').replaceChildren();for(let k in fields)field($('brief'),p,k,fields[k]);
+ let area=$('board'),grid,last=null;area.replaceChildren();let time=0;
+ p.cards.forEach((c,i)=>{
+ if(c.scene!==last){let s=el('section',area);el('h2',s,'',c.scene);last=c.scene;grid=el('div',s,'grid')}
+ let box=el('article',grid),r=el('div',box,'line');el('b',r,'',String(i+1).padStart(2,'0')+'　·　'+time.toFixed(2)+' s');time+=+c.sec;
+ function move(j){let a=p.cards;[a[i],a[j]]=[a[j],a[i]];changed();render()}
+ act(r,'←',()=>move(i-1)).disabled=!i;act(r,'→',()=>move(i+1)).disabled=i===p.cards.length-1;
+ act(r,'复制',()=>{let d=JSON.parse(JSON.stringify(c));d.id+='-副本';d.status='待审图';p.cards.splice(i+1,0,d);changed();render()});
+ act(r,'删除',()=>{if(confirm('删除此镜头及卡上图片？')){p.cards.splice(i,1);changed();render()}});
+ let f=el('input',box);f.type='file';f.multiple=true;f.accept='image/png,image/jpeg,image/webp';f.onchange=()=>addImages([...f.files],c);
+ let frame=el('div',box,'image'),thumb=el('div',box,'thumbs');frame.tabIndex=0;frame.onclick=()=>f.click();frame.onkeydown=e=>{if(e.key==='Enter')f.click()};frame.ondragover=e=>e.preventDefault();frame.ondrop=e=>{e.preventDefault();addImages([...e.dataTransfer.files],c)};
+ function show(idx){frame.replaceChildren();thumb.replaceChildren();if(!c.pics.length){frame.textContent='＋ 点击或拖入首图、路径图、尾图';return}
+ let pic=c.pics[idx];el('img',frame).src=pic.img;el('small',frame,'',(idx+1)+' / '+c.pics.length+'　'+pic.name);
+ c.pics.forEach((x,j)=>{let m=el('img',thumb,j===idx?'on':'');m.src=x.img;m.onclick=()=>show(j);m.title=x.name});
+ act(thumb,'前移',()=>{c.pics.splice(idx-1,0,c.pics.splice(idx,1)[0]);changed();show(idx-1)}).disabled=idx===0;
+ act(thumb,'移除',()=>{c.pics.splice(idx,1);changed();show(0)})}
+ show(0);let l=el('div',box,'row');for(let k of ['scene','id','sec'])field(l,c,k,shot[k],'input');field(box,c,'status',shot.status,'select');
+ for(let k of ['view','audio','cut','assets','prompt'])field(box,c,k,shot[k]);
+ });update()}
+function valid(){let a=p.cards;if(!a.length||a.some(c=>!c.sec||!c.id.trim())||new Set(a.map(c=>c.id.trim())).size!==a.length){alert('请检查镜号是否为空或重复，时长须大于零');return false}return true}
+$('board').addEventListener('change',e=>{if(e.target.type==='number')render()});
+$('add').onclick=()=>{let a=p.cards,i=a.length+1,c=card(i,a.length?a[a.length-1].scene:undefined);while(a.some(x=>x.id===c.id))c=card(++i,c.scene);a.push(c);changed();render();document.querySelector('article:last-of-type')&&[...document.querySelectorAll('article')].pop().scrollIntoView({block:'center'})};
+$('play').onclick=()=>{if(!valid())return;let t=performance.now();$('modal').showModal();function tick(){let now=(performance.now()-t)/1000,x=now;for(let c of p.cards){if(x>=c.sec){x-=c.sec;continue}let im=c.pics[Math.floor(c.pics.length*x/c.sec)];$('screen').style.backgroundImage=im?'url('+im.img+')':'none';$('screen').textContent=im?'':c.view||c.id;$('cap').textContent=c.scene+' · '+c.id+'　'+c.view+'\n'+c.audio;$('clock').textContent=now.toFixed(1)+' s';return}$('clock').textContent='预演结束';clearInterval(tm)}tm=setInterval(tick,70);tick()};
+$('modal').onclose=()=>clearInterval(tm);$('stop').onclick=()=>$('modal').close();
+function download(str,ext,mime){let a=document.createElement('a');a.download=(p.title||'分镜')+'.'+ext;a.href=URL.createObjectURL(new Blob([str],{type:mime}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);if(ext!=='txt'){dirty=false;$('msg').textContent='已请求下载，请确认文件已保存。原图请另存。'}}
+$('save').onclick=()=>download(JSON.stringify(p),'json','application/json');
+$('html').onclick=()=>{let root=document.documentElement.cloneNode(true);for(let k of ['brief','board','screen','cap','clock'])root.querySelector('#'+k).replaceChildren();root.querySelector('#screen').removeAttribute('style');root.querySelector('#data').textContent=JSON.stringify(p).replaceAll('<','\\u003c');root.querySelector('#msg').textContent='本机编辑，关闭前请再次导出。';download('<!DOCTYPE html>'+root.outerHTML,'html','text/html')};
+$('txt').onclick=()=>{if(!valid())return;let a=[p.title,'画幅　'+$('ratio').value,...Object.keys(fields).map(k=>fields[k]+'　'+p[k])];for(let c of p.cards)a.push('',...Object.keys(shot).map(k=>shot[k]+'　'+c[k]),'图序　'+c.pics.map(x=>x.name).join(' → '));download(a.join('\n'),'txt','text/plain;charset=utf-8')};
+$('load').onclick=()=>$('read').click();$('read').onchange=async e=>{try{let q=JSON.parse(await e.target.files[0].text());if(typeof q.title!=='string'||Object.keys(fields).some(k=>typeof q[k]!=='string')||!Array.isArray(q.cards)||q.cards.some(c=>Object.keys(shot).some(k=>k==='sec'?!Number.isFinite(c[k])||c[k]<0:typeof c[k]!=='string')||!states.includes(c.status)||!Array.isArray(c.pics)||c.pics.some(x=>typeof x.name!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.img))))throw Error();
+ if(!dirty||confirm('导入将替换未保存的画布，继续吗？')){p=q;render();dirty=false;$('msg').textContent='项目已载入，请核对图序与版本。'}}catch{alert('文件格式有误，请导入本画布保存的 JSON。')}e.target.value=''};
+$('demo').onclick=()=>{if(!confirm('载入文字示例会替换当前画布，已另存好了吗？'))return;
+ p={ratio:'16/9',title:'收费站风云 · 片头示例',style:'16∶9，白日微暖低饱和，生活轻喜剧',refs:'白车在前，红摩托在后。两车不动，机位向前。',budget:'示例，未授权付费',next:'添加四张运镜图及正片参考，核对遮挡和对白起点',cards:[
+ {...card(1,'开场'),id:'O01',sec:8,view:'低机位中轴推进，绕过骑手右侧，贴近白车右侧 B 柱',audio:'片名碰撞声，4 秒后回到环境声',cut:'深色立柱向左掠过，运动中切',assets:'F1 全景 → F2 骑手右后 → F3 白车右后 → F4 立柱，同一镜'},
+ {...card(2,'开场'),id:'S01',sec:2.7,view:'前排女司机低头看挡位',audio:'原声第一句，保留开口前动作',cut:'承接遮挡，注意首字和字幕',assets:'正片首帧仅供衔接核对，秒数按实际剪辑修订'}]};changed();render()};
+window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=true}};render();
+</script></body></html>
