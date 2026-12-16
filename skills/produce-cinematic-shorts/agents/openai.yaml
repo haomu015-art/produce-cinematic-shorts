@@ -1,6 +1,13 @@
 interface:
   display_name: 熊猫智汇 · 电影感剧情短片制作
-  short_description: 画布排分镜，少试镜，按图制作剧情短片，支持动态片名、剪辑与跨平台接力
-  default_prompt: 用 $produce-cinematic-shorts 根据我的素材推进一部剧情短片，先核对进度，再直接完成当前阶段。
+  short_description: Codex 统筹短片制作，优先调度即梦画布 Agent，按需直接操作节点
+  default_prompt: 用 $produce-cinematic-shorts 由 Codex 全程负责我的短片，读取已有进度，直接推进已授权的工作。
   icon_small: assets/icon.svg
   icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true
