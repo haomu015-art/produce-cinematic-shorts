@@ -6,7 +6,7 @@
 @media print{nav,button,#msg,.thumbs{display:none}article{break-inside:avoid}#title{color:black}.grid{grid-template-columns:1fr 1fr}}
 </style></head><body>
 <header><h1>电影短片　/　分镜画布</h1><div class="line"><input id="title" aria-label="片名"><span id="info"></span></div>
-<nav><select aria-label="画幅" id="ratio" style="background:#26414d;color:white;width:106px;margin:0;padding:8px;border:none"><option value="16/9">横版 16∶9</option><option value="9/16">竖版 9∶16</option><option value="1/1">方形 1∶1</option><option value="4/3">横版 4∶3</option></select><button class="primary" id="add">＋ 添加镜头</button><button id="play">▶ 按时长试播</button><button id="save">保存项目 JSON</button><button id="html">另存带图画布</button><button id="load">导入项目</button><input id="read" type="file" accept=".json"><button id="txt">导出镜头表</button><button id="demo">收费站示例</button></nav>
+<nav><select aria-label="画幅" id="ratio" style="background:#26414d;color:white;width:106px;margin:0;padding:8px;border:none"><option value="16/9">横版 16∶9</option><option value="9/16">竖版 9∶16</option><option value="1/1">方形 1∶1</option><option value="4/3">横版 4∶3</option></select><button class="primary" id="add">＋ 添加镜头</button><button id="play">▶ 按时长试播</button><button id="save">保存项目 JSON</button><button id="html">另存带图画布</button><button id="load">导入项目</button><input id="read" type="file" accept=".json"><button id="relay">导出制片清单</button><button id="txt">导出镜头表</button><button id="demo">收费站示例</button></nav>
 <p id="msg">在本机编辑，关闭前请导出。图卡保留预览图，原图请另存。试播为无声分镜预演。</p></header>
 <main><div id="brief"></div><div id="board"></div></main>
 <dialog id="modal"><div id="screen"></div><div id="cap"></div><div class="line"><b id="clock"></b><button id="stop">关闭</button></div></dialog>
@@ -15,9 +15,9 @@
 'use strict';
 const $=id=>document.getElementById(id),el=(t,par,cl,txt)=>{let n=document.createElement(t);n.className=cl||'';if(txt)n.textContent=txt;par.append(n);return n};
 const fields={style:'规格、故事与风格',refs:'资产编号、空间与禁用项',budget:'付费授权范围、报价与实扣',next:'版本、待核与下一步'};
-const shot={scene:'场景',id:'镜号',sec:'秒数',status:'进度',view:'构图、动作与运镜',audio:'台词编号、原话与声音',cut:'起止状态、锚点与下一镜',assets:'图序职责与依赖',prompt:'生成净稿 / 返修意见'};
+const shot={scene:'场景',id:'镜号',sec:'秒数',status:'进度',view:'构图、动作与运镜',audio:'台词编号、原话与声音',cut:'起止状态、锚点与下一镜',assets:'图序职责与依赖',prompt:'生成净稿 / 返修意见',depends:'前置成片镜号（逗号分隔）',need:'实读含停顿（秒）',clip:'成片文件、版本与素材入出点'};
 const states=['待画图','待审图','需修图','分镜通过','待核声音','已提交','待审片','成片通过','直接复用'];
-function card(i,sc='场景一'){return {scene:sc,id:'S'+String(i).padStart(2,'0'),sec:4,status:states[0],view:'',audio:'',cut:'',assets:'',prompt:'',pics:[]}}
+function card(i,sc='场景一'){return {scene:sc,id:'S'+String(i).padStart(2,'0'),sec:4,status:states[0],view:'',audio:'',cut:'',assets:'',prompt:'',depends:'',need:'',clip:'',pics:[]}}
 let p=JSON.parse($('data').textContent)||{title:'未命名短片',style:'',refs:'',budget:'未授权付费',next:'',cards:[card(1)]},dirty=false,tm;
 function update(){let a=p.cards;$('info').textContent=a.length+' 镜　'+(+a.reduce((s,c)=>s+(+c.sec||0),0).toFixed(2))+' 秒　·　已成片或复用 '+a.filter(c=>states.indexOf(c.status)>6).length+' 镜'}
 function changed(){dirty=true;update();$('msg').textContent='有未保存更改，关闭前请另存带图画布或导出 JSON。试播只展示图序，原图需单独保留。'}
@@ -40,7 +40,7 @@ function layout(){
  $('screen').style.aspectRatio=r;$('screen').style.width='min(100%, '+({'9/16':36,'16/9':114,'4/3':86,'1/1':64}[r])+'vh)';$('screen').style.margin='auto'
 }
 $('ratio').onchange=e=>{p.ratio=e.target.value;layout();changed()};
-function render(){layout();
+function render(){layout();for(let c of p.cards)for(let k of ['depends','need','clip'])c[k]??='';
  $('title').value=p.title;$('title').oninput=e=>{p.title=e.target.value;changed()};$('brief').replaceChildren();for(let k in fields)field($('brief'),p,k,fields[k]);
  let area=$('board'),grid,last=null;area.replaceChildren();let time=0;
  p.cards.forEach((c,i)=>{
@@ -48,7 +48,7 @@ function render(){layout();
  let box=el('article',grid),r=el('div',box,'line');el('b',r,'',String(i+1).padStart(2,'0')+'　·　'+time.toFixed(2)+' s');time+=+c.sec;
  function move(j){let a=p.cards;[a[i],a[j]]=[a[j],a[i]];changed();render()}
  act(r,'←',()=>move(i-1)).disabled=!i;act(r,'→',()=>move(i+1)).disabled=i===p.cards.length-1;
- act(r,'复制',()=>{let d=JSON.parse(JSON.stringify(c));d.id+='-副本';d.status='待审图';p.cards.splice(i+1,0,d);changed();render()});
+ act(r,'复制',()=>{let d=JSON.parse(JSON.stringify(c));d.id+='-副本';d.status='待审图';d.clip='';p.cards.splice(i+1,0,d);changed();render()});
  act(r,'删除',()=>{if(confirm('删除此镜头及卡上图片？')){p.cards.splice(i,1);changed();render()}});
  let f=el('input',box);f.type='file';f.multiple=true;f.accept='image/png,image/jpeg,image/webp';f.onchange=()=>addImages([...f.files],c);
  let frame=el('div',box,'image'),thumb=el('div',box,'thumbs');frame.tabIndex=0;frame.onclick=()=>f.click();frame.onkeydown=e=>{if(e.key==='Enter')f.click()};frame.ondragover=e=>e.preventDefault();frame.ondrop=e=>{e.preventDefault();addImages([...e.dataTransfer.files],c)};
@@ -58,18 +58,43 @@ function render(){layout();
  act(thumb,'前移',()=>{c.pics.splice(idx-1,0,c.pics.splice(idx,1)[0]);changed();show(idx-1)}).disabled=idx===0;
  act(thumb,'移除',()=>{c.pics.splice(idx,1);changed();show(0)})}
  show(0);let l=el('div',box,'row');for(let k of ['scene','id','sec'])field(l,c,k,shot[k],'input');field(box,c,'status',shot.status,'select');
- for(let k of ['view','audio','cut','assets','prompt'])field(box,c,k,shot[k]);
+ for(let k of ['view','audio','cut','assets','prompt','depends','need','clip'])field(box,c,k,shot[k],['depends','need'].includes(k)?'input':'textarea');
  });update()}
 function valid(){let a=p.cards;if(!a.length||a.some(c=>!c.sec||!c.id.trim())||new Set(a.map(c=>c.id.trim())).size!==a.length){alert('请检查镜号是否为空或重复，时长须大于零');return false}return true}
 $('board').addEventListener('change',e=>{if(e.target.type==='number')render()});
 $('add').onclick=()=>{let a=p.cards,i=a.length+1,c=card(i,a.length?a[a.length-1].scene:undefined);while(a.some(x=>x.id===c.id))c=card(++i,c.scene);a.push(c);changed();render();document.querySelector('article:last-of-type')&&[...document.querySelectorAll('article')].pop().scrollIntoView({block:'center'})};
 $('play').onclick=()=>{if(!valid())return;let t=performance.now();$('modal').showModal();function tick(){let now=(performance.now()-t)/1000,x=now;for(let c of p.cards){if(x>=c.sec){x-=c.sec;continue}let im=c.pics[Math.floor(c.pics.length*x/c.sec)];$('screen').style.backgroundImage=im?'url('+im.img+')':'none';$('screen').textContent=im?'':c.view||c.id;$('cap').textContent=c.scene+' · '+c.id+'　'+c.view+'\n'+c.audio;$('clock').textContent=now.toFixed(1)+' s';return}$('clock').textContent='预演结束';clearInterval(tm)}tm=setInterval(tick,70);tick()};
 $('modal').onclose=()=>clearInterval(tm);$('stop').onclick=()=>$('modal').close();
-function download(str,ext,mime){let a=document.createElement('a');a.download=(p.title||'分镜')+'.'+ext;a.href=URL.createObjectURL(new Blob([str],{type:mime}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);if(ext!=='txt'){dirty=false;$('msg').textContent='已请求下载，请确认文件已保存。原图请另存。'}}
+function download(str,ext,mime){let a=document.createElement('a');a.download=(p.title||'分镜')+'.'+ext;a.href=URL.createObjectURL(new Blob([str],{type:mime}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);if(!ext.endsWith('txt')){dirty=false;$('msg').textContent='已请求下载，请确认文件已保存。原图请另存。'}}
+$('relay').onclick=()=>{
+ if(!valid())return;
+ const by=new Map(p.cards.map(c=>[c.id.trim(),c])),seen=new Set(),done=c=>['直接复用','成片通过'].includes(c.status),deps=c=>c.depends.split(/[,，、\s]+/).filter(Boolean);
+ function visit(k,trail=[]){
+  if(seen.has(k))return;
+  if(!by.has(k)||trail.includes(k))throw Error('镜号缺失或循环依赖 '+[...trail,k].join(' → '));
+  let c=by.get(k);if(!Number.isFinite(+c.need)||+c.need<0||deps({depends:k})[0]!==k)throw Error(k+' 请核对镜号与实读秒数');
+  for(let d of deps(c))visit(d,[...trail,k]);seen.add(k)
+ }
+ try{for(let k of by.keys())visit(k)}catch(e){alert(e.message);return}
+ let a=[p.title,$('ratio').value,p.style,p.refs,p.next,'仅供核对，不自动提交。'],t=0;
+ for(let [k,c] of by){
+ let waiting=deps(c).filter(x=>!done(by.get(x))||!by.get(x).clip.trim());
+ let warn=+c.need>c.sec?['对白超时 '+(+((+c.need-c.sec).toFixed(3)))+' 秒']:[];
+ let act=c.status;
+ if(done(c))act=c.clip.trim()?'复用，勿重投':'补成片文件记录，勿重投';
+ if(c.status==='已提交')act='查回执，勿重投';
+ if(c.status==='分镜通过'){
+ if(waiting.length)warn.push('等上游 '+waiting.join(','));
+ for(let key of ['assets','audio','cut','prompt'])if(!c[key].trim())warn.push('补'+shot[key]);
+ act=warn.length?'待复核':'候选，核绑定与授权'}
+ a.push('',c.scene+' · '+k+'　'+t.toFixed(3)+'–'+(t+c.sec).toFixed(3)+' 秒　'+act+'　'+warn.join('，'),c.view,c.audio,c.cut,c.assets,'图序 '+c.pics.map(x=>x.name).join(' → '),c.prompt,c.clip);t+=c.sec
+ }
+ a.push('合计 '+(+t.toFixed(3))+' 秒');download(a.join('\n'),'制片清单.txt','text/plain;charset=utf-8')
+};
 $('save').onclick=()=>download(JSON.stringify(p),'json','application/json');
 $('html').onclick=()=>{let root=document.documentElement.cloneNode(true);for(let k of ['brief','board','screen','cap','clock'])root.querySelector('#'+k).replaceChildren();root.querySelector('#screen').removeAttribute('style');root.querySelector('#data').textContent=JSON.stringify(p).replaceAll('<','\\u003c');root.querySelector('#msg').textContent='本机编辑，关闭前请再次导出。';download('<!DOCTYPE html>'+root.outerHTML,'html','text/html')};
 $('txt').onclick=()=>{if(!valid())return;let a=[p.title,'画幅　'+$('ratio').value,...Object.keys(fields).map(k=>fields[k]+'　'+p[k])];for(let c of p.cards)a.push('',...Object.keys(shot).map(k=>shot[k]+'　'+c[k]),'图序　'+c.pics.map(x=>x.name).join(' → '));download(a.join('\n'),'txt','text/plain;charset=utf-8')};
-$('load').onclick=()=>$('read').click();$('read').onchange=async e=>{try{let q=JSON.parse(await e.target.files[0].text());if(typeof q.title!=='string'||Object.keys(fields).some(k=>typeof q[k]!=='string')||!Array.isArray(q.cards)||q.cards.some(c=>Object.keys(shot).some(k=>k==='sec'?!Number.isFinite(c[k])||c[k]<0:typeof c[k]!=='string')||!states.includes(c.status)||!Array.isArray(c.pics)||c.pics.some(x=>typeof x.name!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.img))))throw Error();
+$('load').onclick=()=>$('read').click();$('read').onchange=async e=>{try{let q=JSON.parse(await e.target.files[0].text());if(Array.isArray(q.cards))for(let c of q.cards)for(let k of ['depends','need','clip'])c[k]??='';if(typeof q.title!=='string'||Object.keys(fields).some(k=>typeof q[k]!=='string')||!Array.isArray(q.cards)||q.cards.some(c=>Object.keys(shot).some(k=>k==='sec'?!Number.isFinite(c[k])||c[k]<0:typeof c[k]!=='string')||!states.includes(c.status)||!Array.isArray(c.pics)||c.pics.some(x=>typeof x.name!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x.img))))throw Error();
  if(!dirty||confirm('导入将替换未保存的画布，继续吗？')){p=q;render();dirty=false;$('msg').textContent='项目已载入，请核对图序与版本。'}}catch{alert('文件格式有误，请导入本画布保存的 JSON。')}e.target.value=''};
 $('demo').onclick=()=>{if(!confirm('载入文字示例会替换当前画布，已另存好了吗？'))return;
  p={ratio:'16/9',title:'收费站风云 · 片头示例',style:'16∶9，白日微暖低饱和，生活轻喜剧',refs:'白车在前，红摩托在后。两车不动，机位向前。',budget:'示例，未授权付费',next:'添加四张运镜图及正片参考，核对遮挡和对白起点',cards:[
